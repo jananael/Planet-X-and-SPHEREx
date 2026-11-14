@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -23,6 +24,8 @@ from app.schemas import Footprint, Observation, Target
 from app.schemas.candidate import Candidate
 from app.services import irsa
 from app.services.data_source import Cutout, DataSource, angular_separation_deg
+
+log = logging.getLogger("skytrace.real_source")
 
 
 REAL_EPOCH = 2026.0  # middle of the SPHEREx DR1 + QR3 coverage (mid-2025 to late 2026)
@@ -174,7 +177,12 @@ class RealSource(DataSource):
                     records += irsa.sia_search(ra, dec, radius, coll)
                 except UpstreamError as e:
                     failures.append(e)
-            if failures and not records:
+            # NASA's archive can fail one collection for a while (e.g. QR3 returning 502). A previous
+            # complete answer, even past its TTL, is better than an error or a partial list.
+            if failures and cache.exists():
+                log.warning("IRSA search failed (%s); serving the last complete cached answer", failures[0])
+                records = [irsa.SiaRecord(**r) for r in json.loads(cache.read_text(encoding="utf-8"))["records"]]
+            elif failures and not records:
                 raise failures[0]
             if not failures:
                 cache.write_text(json.dumps({"query": [ra, dec, radius], "records": [asdict(r) for r in records]}), encoding="utf-8")

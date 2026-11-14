@@ -268,6 +268,29 @@ def test_partial_search_failures_are_not_cached(real, monkeypatch):
     assert list((cache / "search").iterdir()) == []
 
 
+def test_archive_outage_serves_the_last_complete_answer_even_if_expired(real, monkeypatch):
+    import os
+    client, _, _, cache = real
+    full = client.get("/api/search", params={"ra": RA, "dec": DEC}).json()
+    path = next((cache / "search").iterdir())
+    os.utime(path, (0, 0))  # far past the TTL
+
+    def qr3_down(ra, dec, radius, coll):
+        if coll == "spherex_qr3":
+            raise UpstreamError("QR3 down")
+        return [fake_record(0, rotated=False)]
+
+    monkeypatch.setattr(irsa, "sia_search", qr3_down)
+    again = client.get("/api/search", params={"ra": RA, "dec": DEC}).json()
+    assert again["count"] == full["count"]  # the old complete answer, not the partial one
+
+    def all_down(*a):
+        raise UpstreamError("IRSA down")
+
+    monkeypatch.setattr(irsa, "sia_search", all_down)
+    assert client.get("/api/search", params={"ra": RA, "dec": DEC}).status_code == 200
+
+
 def test_polygon_helpers():
     poly = irsa.parse_polygon("POLYGON ICRS 133.959 -7.753 130.569 -6.869 131.578 -3.533 134.968 -4.417")
     assert len(poly) == 4
