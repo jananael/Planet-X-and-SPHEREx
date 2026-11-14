@@ -109,7 +109,9 @@ export function ScientificEvidence({ coordinates, observations, frames, source, 
     controller.current?.abort(); const request = new AbortController(); controller.current = request;
     setStored({ key, response: null, outcome: { phase: "requesting", retry: false, message: "Requesting candidate analysis. No queued or processing job state has been reported by the backend yet." } });
     try {
-      const data = await getCandidateAnalysis(coordinates.ra, coordinates.dec, candidateGroup.band, candidateGroup.pipeline, request.signal);
+      // Only analyse the dates the user selected: a moving object (e.g. Vesta) is only here briefly.
+      const times = observations.map(o => o.obs_time).sort();
+      const data = await getCandidateAnalysis(coordinates.ra, coordinates.dec, candidateGroup.band, candidateGroup.pipeline, request.signal, { start: times[0], end: times[times.length - 1] });
       if (source === "mock" && data.candidates.some(candidate => !candidate.is_mock)) throw new ApiFailure("INVALID_RESPONSE", "Candidate provenance conflicts with mock image mode.");
       if (!request.signal.aborted) setStored({ key, response: data, outcome: analysisOutcome(data) });
     } catch (error) {

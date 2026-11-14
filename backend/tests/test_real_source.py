@@ -321,6 +321,23 @@ def test_candidates_real_fits_and_multiple_requests(real, monkeypatch):
     assert second.status_code == 200
 
 
+def test_candidates_respect_the_time_window(real, monkeypatch):
+    """A moving object is only at its coordinates briefly: frames outside start/end must not be analysed."""
+    client, _, _, _ = real
+    records = _versioned_records()  # frames ~2025-05 and ~2025-11
+    monkeypatch.setattr(irsa, "sia_search", lambda ra, dec, radius, coll: records if coll == "spherex_dr1" else [])
+    base = {"ra": RA, "dec": DEC, "radius": 0.1, "band": "D3", "pipeline": "v27"}
+    outside = client.get("/api/candidates", params={**base, "end": "2020-01-01T00:00:00Z"})
+    assert outside.status_code == 200 and outside.json()["count"] == 0
+    assert outside.json()["query"]["end"].startswith("2020-01-01")
+    late = client.get("/api/candidates", params={**base, "start": "2025-08-01T00:00:00Z"})
+    assert late.status_code == 200, late.text
+    used = {i for c in late.json()["candidates"] for i in c["observation_ids"]}
+    assert used <= {records[1].id}
+    bad = client.get("/api/candidates", params={**base, "start": "2026-01-02", "end": "2026-01-01"})
+    assert bad.status_code == 400
+
+
 def test_candidates_empty_result_is_successful_empty_list(real, monkeypatch):
     client, _, _, _ = real
     monkeypatch.setattr(irsa, "sia_search", lambda *args: [])

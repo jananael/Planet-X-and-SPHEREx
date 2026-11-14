@@ -74,10 +74,10 @@ export async function loadFrame(obs: Observation, settings: ImageSettings, signa
   } catch (error) { URL.revokeObjectURL(url); throw error; }
 }
 
-export async function getCandidateAnalysis(ra: number, dec: number, band: string, pipeline: string, signal: AbortSignal): Promise<CandidateResponse> {
+export async function getCandidateAnalysis(ra: number, dec: number, band: string, pipeline: string, signal: AbortSignal, window?: { start: string; end: string }): Promise<CandidateResponse> {
   // The backend processes up to three real FITS frames sequentially. Each IRSA retrieval
   // can take about 170 s across retries, so the generic 60 s JSON timeout aborts valid work.
-  const payload = await getJson<unknown>("/api/candidates?" + new URLSearchParams({ ra: String(ra), dec: String(dec), radius: "0.25", band, pipeline }), signal, 540_000);
+  const payload = await getJson<unknown>("/api/candidates?" + new URLSearchParams({ ra: String(ra), dec: String(dec), radius: "0.25", band, pipeline, ...window }), signal, 540_000);
   try { return parseCandidateResponse(payload); }
   catch { throw new ApiFailure("INVALID_RESPONSE", "Candidate data did not match the scientific response contract."); }
 }

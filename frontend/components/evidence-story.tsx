@@ -38,7 +38,7 @@ export function EvidenceStory({ outcome, candidates, frames, currentFrame, refer
     : relevant.length < 2 ? "Select observations from at least two times to compare changes visually." : "Compare your observations while keeping data quality and missing measurements in mind.";
   const next = ["unavailable", "network_error", "no_coverage"].includes(outcome.phase) ? "Scientific analysis is currently unavailable. Continue exploring the available images visually."
     : outcome.phase === "failed" ? "Review the processing error below. Retry only when the backend supports another request."
-    : outcome.phase === "not_analyzed" ? "Request the regional analysis to investigate possible changes. The backend may report that its scientific engine is unavailable."
+    : outcome.phase === "not_analyzed" ? "Press Analyze This Region: the engine looks for sources that moved or changed between your selected images (about 30-90 seconds)."
     : ["queued", "processing", "requesting"].includes(outcome.phase) ? "Wait for a completed backend result. No scientific conclusion is available yet." : warning;
   const canRequest = !["requesting", "queued", "processing"].includes(outcome.phase) && canAnalyze;
 

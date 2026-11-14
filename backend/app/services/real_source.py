@@ -13,6 +13,7 @@ import os
 import re
 import time
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -229,11 +230,14 @@ class RealSource(DataSource):
                       transient_pixels=transient_pixels)
 
     def candidates(self, ra: float, dec: float, radius: float, *, band: str | None = None,
-                   pipeline: str | None = None) -> list[Candidate]:
+                   pipeline: str | None = None, start: datetime | None = None,
+                   end: datetime | None = None) -> list[Candidate]:
         """Run the science engine on up to three compatible real FITS epochs.
 
         The search radius selects archive observations. For predictable archive requests this
         first implementation uses the existing 1800-arcsec cutout ceiling around the query.
+        start/end keep only the frames inside a time window (UTC): a moving object such as Vesta is only
+        at these coordinates briefly, so frames from other dates would show unrelated sky.
         """
         from app.services.engine import EngineFrame, EngineRequest, pipeline_of
         from app.services.source_detection import SourceDetectionEngine
@@ -241,7 +245,8 @@ class RealSource(DataSource):
         if radius > MAX_CANDIDATE_RADIUS_DEG:
             raise BadRequest(f"radius {radius} deg is larger than the analysed area: candidates come from one "
                              f"{CANDIDATE_CUTOUT_ARCSEC:.0f}\" cutout per frame, so use radius <= {MAX_CANDIDATE_RADIUS_DEG} deg")
-        observations = self.search(ra, dec, radius)
+        observations = [o for o in self.search(ra, dec, radius)
+                        if (start is None or o.obs_time >= start) and (end is None or o.obs_time <= end)]
         if not observations:
             return []
         groups: dict[tuple[str, str], dict[str, irsa.SiaRecord]] = {}

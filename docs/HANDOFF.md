@@ -29,6 +29,14 @@ Barnard's Star (live IRSA search) + why now, what's new, NASA data IDs + method 
 impact groups, limits + AI disclosure). Speaker script + judges' Q&A in `docs/pitch-script.md` (also in slide notes).
 Next: Space Apps project page (description, data, AI disclosure), optional 30 s video.
 
+**Analysis time window fixed (2026-11-14, night):** `/api/candidates` takes `start`/`end` (UTC, like `/api/search`);
+the frontend sends the first/last time of the selected images. Before, Vesta's analysis used frames from other dates
+(2025W28, 2026W01, 2026W29) -> 425 unrelated candidates. Now it uses only the 13 July frames (3 D2 frames, ~60 s
+locally). The outdated hint "...scientific engine is unavailable" now explains Analyze. **Open for Yazan:** Vesta
+itself is still not found: 398 candidates (293 unclassified, 102 sub_pixel_motion, 3 possible_moving_object ~13'
+away), none `known_match` although "(4) Vesta" is in `known_objects_checked`. Until then: no Analyze on Vesta in the demo.
+Demo plan: live demo from localhost (faster), public link stays on the slides/QR.
+
 ---
 
 ## 1. What the project is

@@ -5,6 +5,7 @@ import json
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -72,7 +73,8 @@ class DataSource(ABC):
 
     # Candidates come from the science team's engine. Sources that don't have one say so (501).
     def candidates(self, ra: float, dec: float, radius: float, *, band: str | None = None,
-                   pipeline: str | None = None) -> list[Candidate]:
+                   pipeline: str | None = None, start: datetime | None = None,
+                   end: datetime | None = None) -> list[Candidate]:
         raise NotImplementedYet("Candidate detection is not connected for this data source yet (science engine pending)")
 
     def get_candidate(self, candidate_id: str) -> Candidate:
@@ -141,7 +143,8 @@ class MockSource(DataSource):
         }
 
     def candidates(self, ra: float, dec: float, radius: float, *, band: str | None = None,
-                   pipeline: str | None = None) -> list[Candidate]:
+                   pipeline: str | None = None, start: datetime | None = None,
+                   end: datetime | None = None) -> list[Candidate]:
         hits = [c for c in self._candidates.values()
                 if angular_separation_deg(ra, dec, c.detections[0].ra_deg, c.detections[0].dec_deg) <= radius]
         return sorted(hits, key=lambda c: angular_separation_deg(ra, dec, c.detections[0].ra_deg, c.detections[0].dec_deg))
